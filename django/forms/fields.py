@@ -240,7 +240,8 @@ class Field:
         try:
             data = self.to_python(data)
             if hasattr(self, "_coerce"):
-                return self._coerce(data) != self._coerce(initial)
+                # to_python() already coerces data; only initial needs it.
+                return data != self._coerce(initial)
         except ValidationError:
             return True
         # For purposes of seeing whether something has changed, None is
@@ -938,9 +939,9 @@ class TypedChoiceField(ChoiceField):
             )
         return value
 
-    def clean(self, value):
-        value = super().clean(value)
-        return self._coerce(value)
+    def to_python(self, value):
+        """Return the value coerced by the coerce function."""
+        return self._coerce(super().to_python(value))
 
 
 class MultipleChoiceField(ChoiceField):
@@ -1015,9 +1016,9 @@ class TypedMultipleChoiceField(MultipleChoiceField):
                 )
         return new_value
 
-    def clean(self, value):
-        value = super().clean(value)
-        return self._coerce(value)
+    def to_python(self, value):
+        """Return the value coerced by the coerce function."""
+        return self._coerce(super().to_python(value))
 
     def validate(self, value):
         if value != self.empty_value:

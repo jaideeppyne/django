@@ -286,6 +286,18 @@ backends.
   :meth:`~django.contrib.gis.gdal.Field.as_datetime` is now a ``c_float``
   rather than a ``c_int``.
 
+Forms
+-----
+
+* :class:`~django.forms.TypedChoiceField` and
+  :class:`~django.forms.TypedMultipleChoiceField` now apply their ``coerce``
+  function in ``to_python()`` rather than in ``clean()``. This honors the
+  documented contract that ``to_python()`` returns the coerced value and that
+  ``validate()`` receives an already coerced value. As a consequence, the
+  coerced value is now validated against the available choices, so a
+  ``coerce`` function that returns a value which is not one of the choices now
+  raises a :exc:`~django.core.exceptions.ValidationError`.
+
 Tests
 -----
 

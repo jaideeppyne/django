@@ -80,9 +80,27 @@ class TypedMultipleChoiceFieldTest(SimpleTestCase):
         f = TypedMultipleChoiceField(
             choices=[(1, "1"), (2, "2")], coerce=coerce_func, required=True
         )
-        self.assertEqual([decimal.Decimal("1.2")], f.clean(["2"]))
+        self.assertEqual([decimal.Decimal("1.2")], f.to_python(["2"]))
         with self.assertRaisesMessage(ValidationError, "'This field is required.'"):
             f.clean([])
-        msg = "'Select a valid choice. 3 is not one of the available choices.'"
+        # The coerced value is validated against the choices (#21397).
+        msg = "'Select a valid choice. 1.2 is not one of the available choices.'"
+        with self.assertRaisesMessage(ValidationError, msg):
+            f.clean(["2"])
+        msg = "'Select a valid choice. 1.3 is not one of the available choices.'"
         with self.assertRaisesMessage(ValidationError, msg):
             f.clean(["3"])
+
+    def test_typedmultiplechoicefield_to_python_coerces(self):
+        """to_python() returns the coerced values (#34156)."""
+        f = TypedMultipleChoiceField(choices=[(1, "+1"), (-1, "-1")], coerce=int)
+        self.assertEqual(f.to_python(["1", "-1"]), [1, -1])
+        # Empty values return the empty_value without coercion.
+        self.assertEqual(f.to_python([]), [])
+        f = TypedMultipleChoiceField(
+            choices=[(1, "+1"), (-1, "-1")],
+            coerce=int,
+            required=False,
+            empty_value=None,
+        )
+        self.assertIsNone(f.to_python([]))
